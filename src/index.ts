@@ -19,14 +19,14 @@ app.get("/", (c) =>
     ready: isAddress(c.env.PAY_TO),
     note: isAddress(c.env.PAY_TO)
       ? "Call GET /paid. It answers 402 with the price; pay with any x402 client and it answers 200."
-      : "Set PAY_TO to your wallet address in this Worker's settings, then redeploy.",
+      : "Set PAY_TO to your wallet address (0x…) under [vars] in wrangler.toml, then deploy again.",
   }),
 );
 
 // One resource server per isolate, built on first use (Workers make no network calls at startup).
 let payments: ReturnType<typeof paymentMiddleware> | null = null;
 app.use("/paid", async (c, next) => {
-  if (!isAddress(c.env.PAY_TO)) return c.json({ error: "This endpoint isn't set up yet: PAY_TO is empty." }, 503);
+  if (!isAddress(c.env.PAY_TO)) return c.json({ error: "This endpoint isn't set up yet: PAY_TO is empty.", fix: "Set PAY_TO to your wallet address (0x…) under [vars] in wrangler.toml, then deploy again." }, 503);
   payments ??= paymentMiddleware(
     {
       "GET /paid": {

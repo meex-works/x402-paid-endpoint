@@ -8,7 +8,7 @@ It's the template behind lesson 6, "Ship your own", in the Scrip x402 iPhone app
 
 ## Settings
 
-Cloudflare asks for these while it deploys. You can change them later under the Worker's **Settings → Variables and Secrets**.
+Cloudflare asks for these while it deploys. To change one later, edit `[vars]` in `wrangler.toml` and deploy again. A deploy replaces values set in the Cloudflare dashboard with the file's, so keep them in the file. None of them is secret: `PAY_TO` is a public address.
 
 | Setting | What it is | Default |
 |---|---|---|
@@ -27,11 +27,11 @@ curl -i https://<your-worker>.<your-subdomain>.workers.dev/        # free: price
 curl -i https://<your-worker>.<your-subdomain>.workers.dev/paid    # 402, with the offer in PAYMENT-REQUIRED
 ```
 
-To pay, use any x402 client: the `@x402/fetch` package, or the Scrip x402 app, which pays it once in lesson 6.
+To pay, use any x402 client: the `@x402/fetch` package, or the Scrip x402 app, which pays it once in lesson 6. Pay from a different wallet than `PAY_TO`. Test USDC on Base Sepolia comes from [Circle's faucet](https://faucet.circle.com).
 
 ## Make it yours
 
-Replace the `/paid` handler in `src/index.ts` with whatever you want to sell. To run it on your own machine:
+Replace the `/paid` handler in `src/index.ts` with whatever you want to sell, and change `name` in `wrangler.toml` to your own Worker's name. To run it on your own machine:
 
 ```sh
 npm install
