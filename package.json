@@ -1,0 +1,33 @@
+{
+  "name": "x402-paid-endpoint",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A paid HTTP endpoint on Cloudflare Workers that takes x402 payments in USDC.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@x402/core": "2.31.0",
+    "@x402/evm": "2.31.0",
+    "@x402/hono": "2.31.0",
+    "hono": "4.13.18"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261113.1",
+    "typescript": "5.9.3",
+    "wrangler": "4.162.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "PAY_TO": { "description": "The wallet address that receives the payments (0x…). In Scrip, your address is copied for you: paste it here." },
+      "PRICE": { "description": "What one call costs, in dollars of USDC, for example $0.01." },
+      "NETWORK": { "description": "eip155:84532 is Base Sepolia, the test network (no real money). eip155:8453 is Base, real USDC." },
+      "MESSAGE": { "description": "What a paying caller gets back. Replace this endpoint's handler to sell something real." },
+      "FACILITATOR_URL": { "description": "The gate that checks and settles payments. https://x402.org/facilitator is free and covers test networks." }
+    }
+  }
+}

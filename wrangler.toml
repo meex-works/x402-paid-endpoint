@@ -1,0 +1,11 @@
+name = "x402-paid-endpoint"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+PAY_TO = ""
+PRICE = "$0.01"
+NETWORK = "eip155:84532"
+MESSAGE = "Paid. This is your endpoint, taking x402 payments."
+FACILITATOR_URL = "https://x402.org/facilitator"
