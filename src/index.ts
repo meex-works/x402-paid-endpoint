@@ -23,10 +23,30 @@ app.get("/", (c) =>
   }),
 );
 
-// One resource server per isolate, built on first use (Workers make no network calls at startup).
+// One resource server per isolate, built on the first paid GET (Workers make no network calls at startup, and the
+// middleware starts syncing with the facilitator as soon as it's built, so only a request that pays may build it).
 let payments: ReturnType<typeof paymentMiddleware> | null = null;
+// Does the facilitator settle `exact` on NETWORK? Asked once per isolate (the answer, never a promise, is kept: a promise
+// made in one request can't be awaited in another). If it can't be asked, the gate is left to try.
+let supportsNetwork: boolean | undefined;
+async function facilitatorSupports(url: string, network: string): Promise<boolean | undefined> {
+  try {
+    const r = await fetch(url.replace(/\/$/, "") + "/supported");
+    if (!r.ok) return undefined;
+    const j = (await r.json()) as { kinds?: { scheme?: string; network?: string }[] };
+    return (j.kinds ?? []).some((k) => k.scheme === "exact" && k.network === network);
+  } catch {
+    return undefined;
+  }
+}
+const gateFix = (env: Env) =>
+  `Check that FACILITATOR_URL (${env.FACILITATOR_URL}) supports NETWORK (${env.NETWORK}). The default facilitator covers test networks only; for Base mainnet (eip155:8453), point FACILITATOR_URL at one that supports it.`;
+
 app.use("/paid", async (c, next) => {
+  if (c.req.method !== "GET") return next();
   if (!isAddress(c.env.PAY_TO)) return c.json({ error: "This endpoint isn't set up yet: PAY_TO is empty.", fix: "Set PAY_TO to your wallet address (0x…) under [vars] in wrangler.toml, then deploy again." }, 503);
+  supportsNetwork ??= await facilitatorSupports(c.env.FACILITATOR_URL, c.env.NETWORK);
+  if (supportsNetwork === false) return c.json({ error: "The payment gate can't take this network.", fix: gateFix(c.env) }, 503);
   payments ??= paymentMiddleware(
     {
       "GET /paid": {
@@ -40,7 +60,12 @@ app.use("/paid", async (c, next) => {
       new ExactEvmScheme(),
     ),
   );
-  return payments(c, next);
+  const res = await payments(c, next);
+  if (c.res.status >= 500) {
+    payments = null;   // rebuilt on the next request
+    return c.json({ error: "The payment gate couldn't start.", fix: gateFix(c.env) }, 503);
+  }
+  return res;
 });
 
 // What the payment buys. Replace this with whatever you want to sell.
