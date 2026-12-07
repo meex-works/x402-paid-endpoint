@@ -43,8 +43,10 @@ const gateFix = (env: Env) =>
   `Check that FACILITATOR_URL (${env.FACILITATOR_URL}) supports NETWORK (${env.NETWORK}). The default facilitator covers test networks only; for Base mainnet (eip155:8453), point FACILITATOR_URL at one that supports it.`;
 
 app.use("/paid", async (c, next) => {
+  // The router answers HEAD with the GET handler, and the payment gate only matches GET, so HEAD would run it unpaid.
+  if (c.req.method === "HEAD") return c.body(null, 405, { Allow: "GET" });
   if (c.req.method !== "GET") return next();
-  if (!isAddress(c.env.PAY_TO)) return c.json({ error: "This endpoint isn't set up yet: PAY_TO is empty.", fix: "Set PAY_TO to your wallet address (0x…) under [vars] in wrangler.toml, then deploy again." }, 503);
+  if (!isAddress(c.env.PAY_TO)) return c.json({ error: c.env.PAY_TO ? "This endpoint isn't set up yet: PAY_TO isn't a wallet address." : "This endpoint isn't set up yet: PAY_TO is empty.", fix: "Set PAY_TO to your wallet address (0x…) under [vars] in wrangler.toml, then deploy again." }, 503);
   supportsNetwork ??= await facilitatorSupports(c.env.FACILITATOR_URL, c.env.NETWORK);
   if (supportsNetwork === false) return c.json({ error: "The payment gate can't take this network.", fix: gateFix(c.env) }, 503);
   payments ??= paymentMiddleware(
@@ -61,7 +63,8 @@ app.use("/paid", async (c, next) => {
     ),
   );
   const res = await payments(c, next);
-  if (c.res.status >= 500) {
+  // The gate returns its own error response rather than setting c.res, so read the status from what it returned.
+  if ((res instanceof Response ? res.status : c.res.status) >= 500) {
     payments = null;   // rebuilt on the next request
     return c.json({ error: "The payment gate couldn't start.", fix: gateFix(c.env) }, 503);
   }
